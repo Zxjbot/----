@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>音樂互動站</title>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('mi_home_theme')||'1'}catch(e){}</script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="bar">
+  <nav id="nav">
+    <button data-mode="home" class="on">主畫面</button>
+    <a href="rhythm.html">4K 節奏</a>
+    <button data-mode="piano">粒子共創</button>
+    <button data-mode="tree">聖誕樹</button>
+  </nav>
+  <div class="tools"><button id="meBtn" class="me" aria-label="Profile" data-notr hidden><img alt=""><span class="meName"></span></button><button id="setBtn" aria-label="字體與語言設定">字體</button><button id="help" aria-label="使用說明">說明</button></div>
+</header>
+
+<main>
+  <section id="home" class="mode on" data-theme="1">
+    <canvas></canvas>
+    <aside class="wrap">
+      <h1 class="brand">音樂互動站</h1>
+      <div class="cards">
+        <a class="item" href="rhythm.html"><b>4K 節奏</b><span>選歌和難度，單人挑戰</span></a>
+        <button class="item" data-go="piano"><b>粒子共創</b><span>按任意鍵或點螢幕，和其他人一起演奏</span></button>
+        <button class="item" data-go="tree"><b>聖誕樹</b><span>寫下願望，掛到樹上</span></button>
+      </div>
+      <h4>背景音樂</h4>
+      <div class="seg">
+        <button data-bgm="0">Soft<small>輕柔舒緩</small></button>
+        <button data-bgm="1">Rock<small>搖滾</small></button>
+        <button data-bgm="2">Jingle Bells<small>聖誕經典</small></button>
+      </div>
+      <div class="np" id="bgmNow">未播放，點選上方曲目即可開始</div>
+      <label class="vol"><span>音量</span><input type="range" id="bgmVol" min="0" max="100" step="1" value="70"><b id="volVal">70%</b></label>
+      <h4>畫面款式</h4>
+      <div class="seg">
+        <button data-theme-btn="1"><i class="chip" style="background:linear-gradient(90deg,#2a0a5e,#c04bd8)"></i>款式一：紫色漸變</button>
+        <button data-theme-btn="2"><i class="chip" style="background:linear-gradient(90deg,#ff8fc7,#9fdcff)"></i>款式二：粉色漸變淺藍</button>
+        <button data-theme-btn="3"><i class="chip" style="background:linear-gradient(90deg,#5fb36a,#fff0a0)"></i>款式三：綠金唯美</button>
+      </div>
+      <p class="tip">點擊空白處可放煙火</p>
+    </aside>
+    <button id="sbToggle" aria-label="收合或展開選單">‹</button>
+  </section>
+  <section id="piano" class="mode"><canvas></canvas><div id="online"></div><div id="jamPanel">
+      <div class="seg2" id="jamMode"><button data-mode="solo">單人</button><button data-mode="multi">多人</button></div>
+      <div class="seg2" id="jamInst"><button data-inst="piano">鋼琴</button><button data-inst="guitar">吉他</button><button data-inst="violin">小提琴</button><button data-inst="drums">鼓</button></div>
+      <div id="jamStatus"></div>
+    </div>
+    <div id="pianoHint">按任意鍵或點擊畫面即可演奏</div></section>
+  <section id="tree" class="mode">
+    <canvas></canvas>
+    <div id="treeAudio">
+      <button id="treeSnd" aria-label="Sound">音量</button>
+      <div id="treePanel" hidden>
+        <label class="vol"><span>背景音樂</span><input type="range" id="treeVol" min="0" max="100" value="60"><b id="treeVolV">60%</b></label>
+        <button id="treePlay">暫停音樂</button>
+      </div>
+    </div>
+    <div id="card" hidden data-notr></div>
+    <form id="wishForm" autocomplete="off">
+      <input id="nickInput" maxlength="12" placeholder="暱稱（選填）">
+      <input id="wishInput" maxlength="50" placeholder="寫下你的願望…（最多 50 字）" required>
+      <button class="primary">送出</button>
+    </form>
+  </section>
+</main>
+
+<div id="profile" hidden>
+  <div class="pbox" role="dialog" aria-modal="true">
+    <button id="pClose" aria-label="關閉" hidden>✕</button>
+    <h2 id="pTitle">建立你的資料</h2>
+    <p class="hint">選一張頭像，再輸入暱稱，也可以按「隨機頭像」讓系統抽一張。</p>
+    <div class="ppre"><img id="pBig" alt=""><button type="button" id="pRandom">隨機頭像</button></div>
+    <div id="pGrid" role="listbox" aria-label="頭像"></div>
+    <label class="pnick"><span>暱稱</span><input id="pNick" maxlength="18" placeholder="輸入暱稱（最多 9 字）" autocomplete="off"><b id="pCnt">0/9</b></label>
+    <div id="pErr" class="perr"></div>
+    <button type="button" id="pOk" class="primary">開始</button>
+  </div>
+</div>
+
+<div id="settings" hidden>
+  <h3>字體與語言</h3>
+  <div class="langs" data-notr><button data-lang="zh-Hant">繁體中文</button><button data-lang="zh-Hans">简体中文</button><button data-lang="en">English</button></div>
+  <label class="fsrow"><span>字體大小</span><input type="range" id="fsRange" min="80" max="150" step="5" value="100"><b id="fsVal">100%</b></label>
+</div>
+
+<div id="modal" hidden>
+  <div class="box" role="dialog" aria-modal="true" aria-label="使用說明">
+    <button id="modalClose" aria-label="關閉">✕</button>
+    <h2>使用說明</h2>
+    <p class="hint">目前所在的頁面說明會自動標示並捲動到位。按 <kbd>ESC</kbd>、點背景或 ✕ 都能關閉。</p>
+
+    <section data-for="home">
+      <h3>主畫面</h3>
+      <ul>
+        <li><b>個人資料：</b>第一次進站會請你選擇頭像（可按「隨機頭像」由系統抽一張）並輸入暱稱（最多 9 字）；設定後頭像會顯示在右上角，點它可以重新編輯。</li>
+        <li><b>音遊：</b>點選「4K 節奏」會開啟獨立頁面 rhythm.html；在左側選歌曲與難度（1 最簡單、5 最難）。操作說明請在該頁按右上角「？」。</li>
+        <li><b>左側選單：</b>三個入口按鈕（音遊單人、粒子共創、聖誕樹），點一下即可進入；按選單右邊的 ‹ › 可收合／展開。</li>
+        <li><b>背景音樂：</b>三首無限循環的背景音樂（Soft、Rock、Jingle Bells），點選開始播放，再點一次停止；離開主畫面會自動停止。可用音量滑桿調整大小聲。播放時畫面最後方會出現一排隨旋律跳動的小方格粒子。</li>
+        <li><b>畫面款式：</b>紫色漸變、粉色漸變淺藍、綠金唯美三種（款式三為青檸與冰塊的清透風格），選擇後會自動記住。</li>
+        <li><b>煙火：</b>點擊畫面空白處（或按任意鍵）會綻放小方格煙火，煙火會慢慢散去，但不會發出聲音。</li>
+        <li><b>字體與語言：</b>點右上角「Aa」可切換繁體中文／简体中文／English，並用滑桿調整字體大小，設定會自動記住。</li>
+        <li>上方導覽列可隨時切換模式；右上角「？」開啟本說明。第一次需點擊畫面後瀏覽器才允許播放聲音。</li>
+      </ul>
+    </section>
+
+    <section data-for="piano">
+      <h3>粒子共創（80 人共創）</h3>
+      <ul>
+        <li><b>模式與樂器：</b>右上角可選擇「單人」或「多人」模式，以及鋼琴、吉他、小提琴、鼓四種樂器。多人模式最多 80 人同時連線，大家的演奏（含各自選的樂器）會同步出現在每個人的畫面與聲音裡；需要用 node server.js 啟動伺服器，沒有伺服器時會改用模擬玩家。</li>
+        <li><b>電腦：</b>敲擊鍵盤上的任何鍵就會發出聲音：不同的鍵對應不同音高，下排較低、上排較高；空白鍵會彈出和弦（鼓則是一組節奏）。也可以直接用滑鼠點擊畫面。</li>
+        <li><b>手機：</b>直接觸碰畫面任何位置即可發聲，支援多指；越靠左音越低、越靠右越高，越靠下力道越重，手指滑過畫面還能連續彈奏。</li>
+        <li><b>視覺：</b>每次敲擊，中央的粒子球都會從落點產生波動並變色；短時間內連續敲擊越多次，波動越大、球體越亮。其他玩家的演奏會以較淡的波紋呈現。左上角顯示目前在線人數（現在為模擬）。</li>
+      </ul>
+    </section>
+
+    <section data-for="tree">
+      <h3>聖誕樹</h3>
+      <ul>
+        <li><b>許願：</b>在下方輸入框寫下願望（<b>最多 50 字</b>）並可填暱稱（最多 12 字，不填則顯示「匿名」），按「送出」，便條會沿隨機曲線飛上樹，掛在不重疊的位置。</li>
+        <li><b>共用的樹：</b>所有玩家看到的是同一棵樹：別人新增的便條會飛上你的樹，最多 100 張，滿了之後最舊的會慢慢淡出（需要連上雲端）。</li>
+        <li><b>冷卻：</b>每次送出後需等待 <b>90 秒</b>，按鈕會顯示倒數秒數，重新整理頁面也不會歸零。</li>
+        <li><b>旋轉：</b>在畫面上按住左右拖曳（手機用手指滑動），可繞著聖誕樹旋轉，放開後會有慣性。</li>
+        <li><b>放大：</b>滑鼠滾輪在游標位置局部放大／縮小（最高 3.2 倍），<b>雙擊畫面</b>可重設。</li>
+        <li><b>讀願望：</b>點擊樹上面向你的任一張便條，會彈出卡片顯示內容與暱稱；點卡片或空白處關閉。背面的便條請先旋轉樹再點。</li>
+        <li><b>背景音樂：</b>進入聖誕樹會自動播放循環的聖誕音樂；左上角的「音量」按鈕可調整音量或暫停。</li>
+        <li><b>雪地互動：</b>點擊雪地會留下腳印與雪粉；點樹或快速轉動樹會抖落積雪，雪團落地會濺起雪花、留下凹痕並讓樹下積雪變厚；彩燈也會在雪地上映出光影。樹幹與樹根是立體的，旋轉時樹皮紋路會跟著轉。</li>
+        <li>畫面會自動偵測效能，較舊的裝置會減少針葉數量以維持流暢。</li>
+      </ul>
+    </section>
+  </div>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

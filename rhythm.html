@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>4K 節奏</title>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('mi_home_theme')||'1'}catch(e){}</script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="rpage">
+<header id="bar">
+  <nav id="nav">
+    <a href="index.html">主畫面</a>
+    <a href="rhythm.html" class="on">4K 節奏</a>
+  </nav>
+  <div class="tools"><button id="meBtn" class="me" aria-label="Profile" data-notr hidden><img alt=""><span class="meName"></span></button><button id="setBtn" aria-label="字體與語言設定">字體</button><button id="help" aria-label="使用說明">說明</button></div>
+</header>
+
+<main>
+  <aside id="side">
+    <h2>4K 節奏</h2>
+    <p class="sub">單人模式</p>
+    <h4>歌曲</h4>
+    <div id="songList"></div>
+    <h4>難度（落下速度）</h4>
+    <div class="diff" id="diffSel"></div>
+    <div class="np" id="diffNote"></div>
+    <h4>音量</h4>
+    <label class="vol"><span>音樂</span><input type="range" class="vm" min="0" max="100" value="80"><b class="vmv">80%</b></label>
+    <label class="vol"><span>音效</span><input type="range" class="vs" min="0" max="100" value="80"><b class="vsv">80%</b></label>
+    <h4>音效風格</h4>
+    <select id="sfxStyle" aria-label="音效風格">
+      <option value="snare">小鼓＋撥弦</option>
+      <option value="pop">小鼓＋啵</option>
+      <option value="crisp">清脆</option>
+      <option value="heavy">厚實</option>
+      <option value="soft">悶響</option>
+    </select>
+    <label class="vol"><span>厚度</span><input type="range" id="sfxWeight" min="0" max="100" value="65"><b id="sfxWeightV">65%</b></label>
+    <button type="button" id="sfxTest">試聽音效</button>
+    <h4>延遲校正</h4>
+    <label class="vol"><input type="range" class="vl" min="-200" max="300" step="5" value="0"><b class="vlv">0 ms</b></label>
+    <div class="np">聲音比畫面慢（例如藍牙耳機）請往 + 調，聲音比畫面快請往 − 調。</div>
+    <button id="startBtn" class="primary">開始</button>
+    <h4>積分榜 <small id="lbSong" data-notr></small></h4>
+    <div id="lbBox"></div>
+  </aside>
+  <section id="stage">
+    <canvas id="cv"></canvas>
+    <div id="champ" hidden></div>
+    <button id="hudBtn" hidden aria-label="Volume">音量</button>
+    <div id="hudPanel" hidden>
+      <label class="vol"><span>音樂</span><input type="range" class="vm" min="0" max="100" value="80"><b class="vmv">80%</b></label>
+      <label class="vol"><span>音效</span><input type="range" class="vs" min="0" max="100" value="80"><b class="vsv">80%</b></label>
+      <label class="vol"><span></span><input type="range" class="vl" min="-200" max="300" step="5" value="0"><b class="vlv">0 ms</b></label>
+    </div>
+    <button id="quitBtn" hidden>✕ 結束</button>
+    <div class="overlay" id="overlay"></div>
+  </section>
+</main>
+
+<div id="settings" hidden>
+  <h3>字體與語言</h3>
+  <div class="langs" data-notr><button data-lang="zh-Hant">繁體中文</button><button data-lang="zh-Hans">简体中文</button><button data-lang="en">English</button></div>
+  <label class="fsrow"><span>字體大小</span><input type="range" id="fsRange" min="80" max="150" step="5" value="100"><b id="fsVal">100%</b></label>
+</div>
+
+<div id="modal" hidden>
+  <div class="box" role="dialog" aria-modal="true" aria-label="使用說明">
+    <button id="modalClose" aria-label="關閉">✕</button>
+    <h2>使用說明</h2>
+    <p class="hint">按 <kbd>ESC</kbd>、點背景或 ✕ 都能關閉。</p>
+    <section>
+      <h3>4K 節奏遊戲</h3>
+      <ul>
+        <li><b>玩法：</b>音符從上方落下，到底部白色判定線時按下對應軌道。</li>
+        <li><b>電腦：</b><kbd>A</kbd> <kbd>D</kbd> <kbd>J</kbd> <kbd>L</kbd> 對應由左到右四條軌道。 <b>手機：</b>點擊畫面下半部的四個軌道感應區，支援多指同時按。</li>
+        <li><b>判定：</b>誤差 ±50ms 內<b>Perfect</b>（1000 分）、±120ms 內<b>Good</b>（600 分）、錯過為<b>Miss</b>並中斷 Combo。連擊越高，每次命中額外加分越多（上限 100 連擊）。</li>
+        <li><b>長按音符：</b>長條音符要在到達判定線時按下並<b>一直按住</b>，到尾端再放開；提早放開會算 Miss。按住期間會持續加分。</li>
+        <li><b>音量與校正：</b>左側（遊玩中按左上角的「音量」）可分別調整音樂與音效音量；若覺得音符與聲音對不上（例如使用藍牙耳機），請用「延遲校正」微調。</li>
+        <li><b>特效與音效：</b>每次敲擊都有光環與火花，Perfect／Good／Miss 的音效各不相同，四條軌道的音高也略有不同。左側的「音效風格」可切換不同的敲擊音色（小鼓＋撥弦、小鼓＋啵、清脆、厚實、悶響），並用「厚度」調整低頻的重量。</li>
+        <li><b>選曲：</b>左側可歌曲（來自 music 資料夾，音符已與歌曲節拍對齊）。</li>
+        <li><b>難度：</b>左側可選 1～5 級，等級越高，音符落下的速度越快（1 最簡單、5 最難）。</li>
+        <li><b>排行榜：</b>每首歌都有自己的排行榜，最高分玩家的名稱與分數會顯示在畫面上方與歌曲下方；同一位玩家只保留最高分。所有玩家共用同一份排行榜（需要連上雲端）。</li>
+        <li><b>離開：</b>遊玩中按 <kbd>ESC</kbd> 或右上角「✕ 結束」可中途離開（不計分）。結束後會顯示評級（S／A／B／C／D）、分數、最大連擊與準確率。</li>
+      </ul>
+    </section>
+  </div>
+</div>
+
+<div id="profile" hidden>
+  <div class="pbox" role="dialog" aria-modal="true">
+    <button id="pClose" aria-label="關閉" hidden>✕</button>
+    <h2 id="pTitle">建立你的資料</h2>
+    <p class="hint">選一張頭像，再輸入暱稱，也可以按「隨機頭像」讓系統抽一張。</p>
+    <div class="ppre"><img id="pBig" alt=""><button type="button" id="pRandom" class="primary">隨機頭像</button></div>
+    <div id="pGrid" role="listbox" aria-label="頭像"></div>
+    <label class="pnick"><span>暱稱</span><input id="pNick" maxlength="18" placeholder="輸入暱稱（最多 9 字）" autocomplete="off"><b id="pCnt">0/9</b></label>
+    <div id="pErr" class="perr"></div>
+    <button type="button" id="pOk" class="primary">開始</button>
+  </div>
+</div>
+
+<script type="module" src="js/rhythm-page.js"></script>
+</body>
+</html>
