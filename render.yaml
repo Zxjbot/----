@@ -1,0 +1,9 @@
+# Render 一鍵部署設定（Blueprint）：把專案推到 GitHub 後，在 Render 選「New → Blueprint」即可
+services:
+  - type: web
+    name: music-hub
+    runtime: node
+    plan: free
+    buildCommand: "echo no build needed"
+    startCommand: node server.js
+    healthCheckPath: /health
