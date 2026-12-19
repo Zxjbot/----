@@ -15,7 +15,7 @@ export const net = {
   },
   _dispatch(ev, data){ (h[ev] || []).forEach(f => f(data)); },
   // 依序嘗試多個網址，回傳 'ok' | 'full' | 'fail'
-  connect(urls){
+  connect(urls, hello = null){                                      // hello：連線後立刻送出的自我介紹（象棋大廳需要；粒子共創不需要）
     return new Promise(resolve => {
       let i = 0;
       const tryNext = () => {
@@ -24,6 +24,7 @@ export const net = {
         const next = () => { if(done) return; done = true; clearTimeout(timer); try{ sock && sock.close(); }catch{} tryNext(); };
         const timer = setTimeout(next, 1500);
         try{ sock = new WebSocket(url); }catch{ clearTimeout(timer); return tryNext(); }
+        if(hello) sock.onopen = () => { try{ sock.send(JSON.stringify({ev:'hello', data:hello})); }catch{} };
         sock.onmessage = m => {
           let msg; try{ msg = JSON.parse(m.data); }catch{ return; }
           if(!done && msg.ev === 'welcome'){ done = true; clearTimeout(timer); ws = sock; net.connected = true; resolve('ok'); }
@@ -38,6 +39,12 @@ export const net = {
   },
   disconnect(){ if(ws){ const s = ws; ws = null; net.connected = false; try{ s.close(); }catch{} } }
 };
+
+// 依序嘗試的連線網址：自訂網址 → 同一個網站的 path → 本機 3000 埠（用 Live Server 開頁面、另外跑 server.js 時）
+export function wsCandidates(path = '/ws'){
+  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:', list = [localStorage.getItem('mi_ws'), `${proto}//${location.host}${path}`, `ws://${location.hostname || 'localhost'}:3000${path}`];
+  return list.filter((u,i) => u && list.indexOf(u) === i);
+}
 
 // ===== 資料庫接口：第二階段改接 Firebase / Supabase =====
 export const db = {

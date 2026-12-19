@@ -145,6 +145,24 @@ export function playSfx(kind, lane=0){                              // kind: Per
   } else shot(e, (kind === 'Miss' ? 1 : (LANE_RATE[lane] || 1))*jitter, gain);       // 單一音色：以軌道改變音高
 }
 
+// ===== 象棋音效：落子、吃子、翻棋、將軍、勝負提示 =====
+let tockBufs = null;
+function buildTock(){
+  const tap = (t, o, a = 1) => t < o ? 0 : (t -= o, ck(t, 0, .0015, 0) + bd(t, 700, 380, 60, .03, a) + md(t, 1800, .012, .35*a));      // 一次木頭敲擊（含時間位移）
+  tockBufs = {
+    move:    mkBuf(.14, (t,h) => ck(t,h,.0015,.8) + tap(t,0,1)),
+    capture: mkBuf(.3,  (t,h) => ck(t,h,.002,.9) + tap(t,0,1) + bd(t,130,70,30,.07,.7) + (t > .07 ? ck(t-.07,h,.0015,.5) + tap(t,.07,.8) : 0)),
+    flip:    mkBuf(.09, (t,h) => ck(t,h,.002,.5) + bd(t,950,600,70,.02,.7)),
+    check:   mkBuf(.6,  t => md(t,1170,.22,.6) + md(t,1760,.18,.4)),
+    win:     mkBuf(.9,  t => [523.25,659.25,783.99].reduce((s,f,i) => s + (t > i*.13 ? md(t-i*.13,f,.25,.5) : 0), 0)),
+    lose:    mkBuf(.9,  t => [392,329.63,261.63].reduce((s,f,i) => s + (t > i*.15 ? md(t-i*.15,f,.28,.5) : 0), 0))
+  };
+}
+export function playTock(kind){
+  const c = getCtx(); if(!tockBufs) buildTock(); const buf = tockBufs[kind]; if(!buf) return;
+  const s = c.createBufferSource(), g = c.createGain(); s.buffer = buf; s.playbackRate.value = 1+(Math.random()-.5)*.03; g.gain.value = kind === 'capture' ? 1 : .8; s.connect(g); g.connect(sfxGain); s.start();
+}
+
 // ===== 樂器：鋼琴 / 吉他 / 小提琴 / 鼓（粒子共創用）=====
 // 鋼琴＝上面的 playNote；吉他＝Karplus-Strong 撥弦模型；小提琴＝鋸齒波 + 濾波 + 顫音 + 慢起音；鼓＝預先合成的鼓組。
 export const INSTRUMENTS = ['piano','guitar','violin','drums'];

@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>象棋</title>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('mi_home_theme')||'1'}catch(e){}</script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="rpage cpage">
+<header id="bar">
+  <nav id="nav">
+    <a href="index.html">主畫面</a>
+    <a href="chess.html" class="on">象棋</a>
+  </nav>
+  <div class="tools"><button id="meBtn" class="me" aria-label="Profile" data-notr hidden><img alt=""><span class="meName"></span></button><button id="setBtn" aria-label="字體與語言設定">字體</button><button id="help" aria-label="使用說明">說明</button></div>
+</header>
+
+<main>
+  <aside id="side">
+    <h2>象棋</h2>
+    <p class="sub" id="connState">連線中…</p>
+    <button type="button" id="retryBtn" hidden>重新連線</button>
+
+    <h4>棋種</h4>
+    <div class="seg2" id="modeSel"><button type="button" data-mode="xq">整盤象棋</button><button type="button" data-mode="bq">半盤暗棋</button></div>
+    <p class="np" id="modeNote"></p>
+
+    <h4>匹配</h4>
+    <button type="button" id="matchBtn" class="primary">開始匹配</button>
+    <p class="np" id="matchNote">和同樣按下匹配的人隨機配對。</p>
+
+    <h4>房間</h4>
+    <button type="button" id="createBtn">建立房間</button>
+    <div class="room"><input id="roomIn" inputmode="numeric" maxlength="4" placeholder="輸入房間號" autocomplete="off"><button type="button" id="joinBtn">加入</button></div>
+    <div id="roomWait" hidden>
+      <p class="np">房間號</p><div id="roomCode">----</div>
+      <p class="np">把號碼告訴朋友，他輸入後會自動開始。</p>
+      <button type="button" id="roomCancel">取消房間</button>
+    </div>
+    <p class="msg" id="lobbyMsg"></p>
+  </aside>
+
+  <section id="stage">
+    <canvas id="cv"></canvas>
+    <div class="hud" id="hudTop"><img id="oppImg" alt=""><div class="who"><b id="oppNick"></b><small id="oppSide"></small></div><div class="caps" id="capOpp"></div></div>
+    <div id="status"></div>
+    <div id="drawBar" hidden><span>對手提出和局</span><button type="button" id="drawYes" class="primary">同意</button><button type="button" id="drawNo">拒絕</button></div>
+    <div class="hud" id="hudBottom"><img id="meImg" alt=""><div class="who"><b id="meNick"></b><small id="meSide"></small></div><div class="caps" id="capMe"></div>
+      <div class="hudActs"><button type="button" id="drawBtn">求和</button><button type="button" id="resignBtn">認輸</button><button type="button" id="rematchBtn" class="primary" hidden>再來一局</button><button type="button" id="leaveBtn">離開</button></div></div>
+    <div class="overlay" id="overlay" hidden></div>
+  </section>
+</main>
+
+<div id="settings" hidden>
+  <h3>字體與語言</h3>
+  <div class="langs" data-notr><button data-lang="zh-Hant">繁體中文</button><button data-lang="zh-Hans">简体中文</button><button data-lang="en">English</button></div>
+  <label class="fsrow"><span>字體大小</span><input type="range" id="fsRange" min="80" max="150" step="5" value="100"><b id="fsVal">100%</b></label>
+</div>
+
+<div id="modal" hidden>
+  <div class="box" role="dialog" aria-modal="true" aria-label="使用說明">
+    <button id="modalClose" aria-label="關閉">✕</button>
+    <h2>使用說明</h2>
+    <p class="hint">按 <kbd>ESC</kbd>、點背景或 ✕ 都能關閉。</p>
+    <section>
+      <h3>象棋</h3>
+      <ul>
+        <li><b>棋種：</b>整盤象棋是標準的 9×10 棋盤；半盤暗棋是 4×8 的小棋盤，32 顆棋子全部蓋著，翻開後才知道是什麼。</li>
+        <li><b>匹配：</b>選好棋種按「開始匹配」，會和同樣按下匹配、同一種棋的人隨機配對，配到就自動開始。可以隨時取消。</li>
+        <li><b>房間：</b>按「建立房間」會得到 4 位數的房間號，告訴朋友；朋友在「輸入房間號」填入並按「加入」，兩個人就會進入同一場對局。</li>
+        <li><b>操作：</b>點選自己的棋子，會顯示可以走的位置，再點目標位置就會走棋。暗棋直接點蓋著的棋子就是翻棋。</li>
+        <li><b>先後手與顏色：</b>整盤象棋由系統隨機決定誰是紅方（先走）。暗棋由系統隨機決定誰先翻，第一個翻棋的人，拿到翻出來的那個顏色。</li>
+        <li><b>整盤規則：</b>將死或讓對手無子可動即獲勝；不能讓將帥面對面；長將的一方判負；同一局面出現三次算和局；連續 60 回合沒有吃子也算和局。</li>
+        <li><b>暗棋規則：</b>每回合可以翻一顆棋，或移動自己的明棋一格，或吃子。大吃小、同級互吃，兵可以吃將、將不能吃兵；炮要隔著一顆棋才能吃，不能吃蓋著的棋。吃光對手或讓對手無棋可走即獲勝；連續 40 回合沒有吃子也沒有翻棋算和局。</li>
+        <li><b>求和與認輸：</b>可以向對手求和，對手同意才會和局；也可以認輸或離開，中途離開算認輸。</li>
+        <li><b>斷線：</b>對局中斷線有 60 秒可以重新連線，重新整理頁面也會回到原本的對局，超過時間算認輸。</li>
+        <li><b>需要伺服器：</b>象棋對戰需要執行 node server.js，或使用部署後的網址；單純用 Live Server 開頁面是無法對戰的。</li>
+      </ul>
+    </section>
+  </div>
+</div>
+
+<div id="profile" hidden>
+  <div class="pbox" role="dialog" aria-modal="true">
+    <button id="pClose" aria-label="關閉" hidden>✕</button>
+    <h2 id="pTitle">建立你的資料</h2>
+    <p class="hint">選一張頭像，再輸入暱稱，也可以按「隨機頭像」讓系統抽一張。</p>
+    <div class="ppre"><img id="pBig" alt=""><button type="button" id="pRandom" class="primary">隨機頭像</button></div>
+    <div id="pGrid" role="listbox" aria-label="頭像"></div>
+    <label class="pnick"><span>暱稱</span><input id="pNick" maxlength="18" placeholder="輸入暱稱（最多 9 字）" autocomplete="off"><b id="pCnt">0/9</b></label>
+    <div id="pErr" class="perr"></div>
+    <button type="button" id="pOk" class="primary">開始</button>
+  </div>
+</div>
+
+<script type="module" src="js/chess-page.js"></script>
+</body>
+</html>
