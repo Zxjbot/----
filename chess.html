@@ -6,6 +6,13 @@
 <title>象棋</title>
 <script>try{document.documentElement.dataset.theme=localStorage.getItem('mi_home_theme')||'1'}catch(e){}</script>
 <link rel="stylesheet" href="style.css">
+<style>
+  .hud .who small.st{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #lbList{display:flex;flex-direction:column}
+  .lbrow.me{background:color-mix(in srgb,var(--accent) 14%,transparent)}
+  .lbrow .lv{white-space:nowrap}
+  #myStat p{margin:0}
+</style>
 </head>
 <body class="rpage cpage">
 <header id="bar">
@@ -39,15 +46,23 @@
       <button type="button" id="roomCancel">取消房間</button>
     </div>
     <p class="msg" id="lobbyMsg"></p>
+
+    <h4>我的戰績</h4>
+    <div id="myStat"><p class="np">讀取中…</p></div>
+
+    <h4>排行榜</h4>
+    <div class="seg2" id="lbSel"><button type="button" data-lb="xq">整盤象棋</button><button type="button" data-lb="bq">半盤暗棋</button></div>
+    <div id="lbList"></div>
+    <p class="np">贏一局 +5 分，輸一局 -3 分，和局不加不扣（分數最低為 0）。只有雙方都有建立資料的對局才會計分。</p>
   </aside>
 
   <section id="stage">
     <canvas id="cv"></canvas>
-    <div class="hud" id="hudTop"><img id="oppImg" alt=""><div class="who"><b id="oppNick"></b><small id="oppSide"></small></div><div class="caps" id="capOpp"></div></div>
+    <div class="hud" id="hudTop"><img id="oppImg" alt=""><div class="who"><b id="oppNick"></b><small id="oppSide"></small><small id="oppStat" class="st" hidden></small></div><div class="caps" id="capOpp"></div></div>
     <div id="status"></div>
     <div id="drawBar" hidden><span>對手提出和局</span><button type="button" id="drawYes" class="primary">同意</button><button type="button" id="drawNo">拒絕</button></div>
-    <div class="hud" id="hudBottom"><img id="meImg" alt=""><div class="who"><b id="meNick"></b><small id="meSide"></small></div><div class="caps" id="capMe"></div>
-      <div class="hudActs"><button type="button" id="drawBtn">求和</button><button type="button" id="resignBtn">認輸</button><button type="button" id="rematchBtn" class="primary" hidden>再來一局</button><button type="button" id="leaveBtn">離開</button></div></div>
+    <div class="hud" id="hudBottom"><img id="meImg" alt=""><div class="who"><b id="meNick"></b><small id="meSide"></small><small id="meStat" class="st" hidden></small></div><div class="caps" id="capMe"></div>
+      <div class="hudActs"><button type="button" id="chainBtn" class="primary" hidden>結束連吃</button><button type="button" id="drawBtn">求和</button><button type="button" id="resignBtn">認輸</button><button type="button" id="rematchBtn" class="primary" hidden>再來一局</button><button type="button" id="leaveBtn">離開</button></div></div>
     <div class="overlay" id="overlay" hidden></div>
   </section>
 </main>
@@ -72,8 +87,9 @@
         <li><b>操作：</b>點選自己的棋子，會顯示可以走的位置，再點目標位置就會走棋。暗棋直接點蓋著的棋子就是翻棋。</li>
         <li><b>先後手與顏色：</b>整盤象棋由系統隨機決定誰是紅方（先走）。暗棋由系統隨機決定誰先翻，第一個翻棋的人，拿到翻出來的那個顏色。</li>
         <li><b>整盤規則：</b>將死或讓對手無子可動即獲勝；不能讓將帥面對面；長將的一方判負；同一局面出現三次算和局；連續 60 回合沒有吃子也算和局。</li>
-        <li><b>暗棋規則：</b>每回合可以翻一顆棋，或移動自己的明棋一格，或吃子。大吃小、同級互吃，兵可以吃將、將不能吃兵；炮要隔著一顆棋才能吃，不能吃蓋著的棋。吃光對手或讓對手無棋可走即獲勝；連續 40 回合沒有吃子也沒有翻棋算和局。</li>
+        <li><b>暗棋規則：</b>每回合可以翻一顆棋，或移動自己的明棋一格，或吃子。大吃小、同級互吃，兵可以吃將、將不能吃兵；炮要隔著一顆棋才能吃。可以直接去吃蓋著的棋子，照大小規則判斷：吃得動就吃掉；吃不動，或對方其實是自己的棋，就算失敗，那顆棋會被翻開，你的棋留在原地，回合結束。吃子之後，如果同一顆棋還能再吃，可以繼續連吃，也可以按「結束連吃」。吃光對手或讓對手無棋可走即獲勝；連續 40 回合沒有吃子也沒有翻棋算和局。</li>
         <li><b>求和與認輸：</b>可以向對手求和，對手同意才會和局；也可以認輸或離開，中途離開算認輸。</li>
+        <li><b>戰績與排行榜：</b>對局時會顯示雙方的勝、敗、和與勝率。贏一局 +5 分、輸一局 -3 分、和局不加不扣（分數最低為 0）；中途離開、離線太久算輸。整盤象棋與半盤暗棋分開計算，大廳可以看各自的前 10 名。</li>
         <li><b>斷線：</b>對局中斷線有 60 秒可以重新連線，重新整理頁面也會回到原本的對局，超過時間算認輸。</li>
         <li><b>需要伺服器：</b>象棋對戰需要執行 node server.js，或使用部署後的網址；單純用 Live Server 開頁面是無法對戰的。</li>
       </ul>

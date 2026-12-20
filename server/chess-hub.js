@@ -1,10 +1,10 @@
 'use strict';
 // ===== 象棋大廳：匹配、房間、對局流程、斷線重連 =====
 // 協定（JSON）：客戶端 → 伺服器 {ev, data}；伺服器 → 客戶端 {ev, data}
-//   hello{nick,avatar,token?} · queue{mode} · cancel · create{mode} · join{code} · leave
+//   hello{nick,avatar,token?,jwt?}（jwt：Supabase 登入憑證，用來記錄戰績）· queue{mode} · cancel · create{mode} · join{code} · leave
 //   move{f,t} · resign · draw · drawReply{accept} · rematch
 const crypto = require('crypto');
-const R = require('./chess-rules');
+const R = require('./chess-rules'), S = require('./chess-stats');
 const GRACE_MS = 60000, MODES = new Set(['xq','bq']);
 const sessions = new Map(), queues = {xq:[], bq:[]}, rooms = new Map();
 
@@ -19,18 +19,47 @@ function profile(s){ return {nick:s.nick, avatar:s.avatar}; }
 function removeFromQueue(s){ for(const m of ['xq','bq']){ const i = queues[m].indexOf(s); if(i >= 0) queues[m].splice(i,1); } s.queueMode = null; }
 function newCode(){ for(let i=0;i<200;i++){ const c = String(crypto.randomInt(1000, 10000)); if(!rooms.has(c)) return c; } return null; }
 
+// ---------- 戰績 ----------
+function attachIdentity(s, jwt){                                     // 驗證玩家的 Supabase 登入憑證，成功就載入他的戰績（沒有憑證 = 訪客，不計戰績）
+  if(!S.enabled() || typeof jwt !== 'string'){ s.ready = s.ready || Promise.resolve(); return; }
+  s.ready = (async () => { const id = await S.verify(jwt); if(!id) return; s.uid = id; s.stats = (await S.load([id])).get(id); })().catch(() => {});
+}
+function pushStats(room){                                            // 開局後把雙方戰績送給雙方（畫面上顯示「對面幾勝幾敗」）
+  if(!S.enabled() || !room.seats) return;
+  const g = room.game, seats = room.seats.slice(), mode = room.mode;
+  Promise.all(seats.map(s => s && s.ready)).then(() => {
+    if(room.game !== g) return;
+    const rated = !!(seats[0] && seats[1] && seats[0].uid && seats[1].uid && seats[0].uid !== seats[1].uid);
+    seats.forEach((s, i) => { const o = seats[1-i]; send(s, 'stats', {mode, rated, you:s && s.uid && s.stats ? s.stats[mode] : null, opp:o && o.uid && o.stats ? o.stats[mode] : null}); });
+  });
+}
+async function settle(room){                                         // 對局結束：把勝負寫進資料庫（每局只會記錄一次）
+  const g = room.game; if(!g || !g.over || g.recorded) return; g.recorded = true;
+  if(!S.enabled() || !room.seats) return;
+  const seats = room.seats.slice(), mode = room.mode; await Promise.all(seats.map(s => s && s.ready));
+  const [a, b] = seats;
+  if(!(a && b && a.uid && b.uid && a.uid !== b.uid)){ seats.forEach(s => send(s, 'stats', {mode, rated:false, final:true})); return; }   // 有訪客或同一個帳號對打：不計分
+  const w = g.over.winner, r = await S.record(mode, a.uid, b.uid, w < 0 ? 'draw' : w === 0 ? 'a' : 'b');
+  if(!r){ seats.forEach(s => send(s, 'stats', {mode, rated:true, failed:true, final:true})); return; }
+  a.stats ??= S.zero(); b.stats ??= S.zero();
+  const pick = x => ({w:x.w, l:x.l, d:x.d, pts:x.pts}); a.stats[mode] = pick(r.a); b.stats[mode] = pick(r.b);
+  send(a, 'stats', {mode, rated:true, final:true, delta:r.a.delta, you:a.stats[mode], opp:b.stats[mode]});
+  send(b, 'stats', {mode, rated:true, final:true, delta:r.b.delta, you:b.stats[mode], opp:a.stats[mode]});
+}
+
 function pushState(room){
   for(const s of room.players) if(s) send(s, 'state', R.view(room.game, s.idx));
+  settle(room);
 }
 function startGame(room, swap){
   if(swap) room.players.reverse();                                  // 再來一局：交換先後手 / 顏色
   else if(crypto.randomInt(2)) room.players.reverse();              // 第一局：隨機決定誰先（xq 的先手是紅方）
   room.players.forEach((s, i) => { s.idx = i; s.room = room; });
-  room.game = R.createGame(room.mode); room.draw = -1; room.rematch = [false,false];
+  room.game = R.createGame(room.mode); room.draw = -1; room.rematch = [false,false]; room.seats = room.players.slice();
   for(const s of room.players){
     send(s, 'start', {mode:room.mode, you:s.idx, code:room.priv ? room.code : null, opp:profile(room.players[1-s.idx])});
   }
-  pushState(room);
+  pushState(room); pushStats(room);
 }
 function closeRoom(room){ for(const s of room.players) if(s && s.room === room){ s.room = null; s.idx = -1; } rooms.delete(room.code); }
 
@@ -38,7 +67,7 @@ function leave(s, notify = true){
   removeFromQueue(s);
   const room = s.room; if(!room) return;
   const other = opp(s);
-  if(room.game && !room.game.over){ R.forfeit(room.game, s.idx, 'resign'); if(other) pushState(room); }          // 對局中離開：算認輸
+  if(room.game && !room.game.over){ R.forfeit(room.game, s.idx, 'resign'); if(other) pushState(room); else settle(room); }          // 對局中離開：算認輸
   if(other && notify) send(other, 'oppLeft', {});
   s.room = null; s.idx = -1;
   if(!other || !other.room || other.room !== room) rooms.delete(room.code);
@@ -119,14 +148,14 @@ function handle(conn){
       if(s) return;
       const old = typeof d.token === 'string' ? sessions.get(d.token) : null;
       if(old){                                                       // 斷線重連：接回原本的對局
-        s = old; if(s.conn && s.conn !== conn && s.conn.alive) s.conn.close(); s.conn = conn; clearTimeout(s.dc); s.dc = null;
+        s = old; if(s.conn && s.conn !== conn && s.conn.alive) s.conn.close(); s.conn = conn; clearTimeout(s.dc); s.dc = null; if(!s.uid) attachIdentity(s, d.jwt);
         send(s, 'welcome', {token:s.token, resumed:true, ...onlineInfo()});
-        if(s.room && s.room.game){ send(s, 'start', {mode:s.room.mode, you:s.idx, code:s.room.priv ? s.room.code : null, opp:profile(opp(s) || {nick:'（已離開）', avatar:''}), resumed:true}); send(s, 'state', R.view(s.room.game, s.idx)); const o = opp(s); if(o) send(o, 'oppBack', {}); }
+        if(s.room && s.room.game){ send(s, 'start', {mode:s.room.mode, you:s.idx, code:s.room.priv ? s.room.code : null, opp:profile(opp(s) || {nick:'（已離開）', avatar:''}), resumed:true}); send(s, 'state', R.view(s.room.game, s.idx)); pushStats(s.room); const o = opp(s); if(o) send(o, 'oppBack', {}); }
         else if(s.room){ send(s, 'room', {code:s.room.code, mode:s.room.mode, waiting:true}); }
         return;
       }
       s = {token:crypto.randomBytes(12).toString('hex'), nick:clean(d.nick, 12) || '玩家', avatar:/^image\/[\w.\-]{1,40}$/.test(String(d.avatar||'')) ? d.avatar : '', conn, room:null, idx:-1, queueMode:null, dc:null};
-      sessions.set(s.token, s); send(s, 'welcome', {token:s.token, ...onlineInfo()}); return;
+      attachIdentity(s, d.jwt); sessions.set(s.token, s); send(s, 'welcome', {token:s.token, ...onlineInfo()}); return;
     }
     if(!s) return;
     if(m.ev === 'profile'){ s.nick = clean(d.nick, 12) || s.nick; return; }
