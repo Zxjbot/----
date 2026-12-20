@@ -4,7 +4,7 @@ export const S2 = {}; for(let i=0;i<PAIRS.length;i+=2) S2[PAIRS[i]] = PAIRS[i+1]
 export const toHans = s => s.replace(/[\u3400-\u9fff]/g, c => S2[c] || c);
 
 export const EN = {
- '音樂互動站':'Music Interaction Hub','主畫面':'Home','4K 節奏':'4K Rhythm','粒子共創':'Particle Jam','聖誕樹':'Xmas Tree',
+ '樂樂樂樂':'Le Le Le Le','主畫面':'Home','4K 節奏':'4K Rhythm','粒子共創':'Particle Jam','聖誕樹':'Xmas Tree',
  '// 跨裝置音樂互動空間 //':'// Cross-device music playground //',
  '4K 節奏':'4K rhythm game','選歌和難度，單人挑戰':'Pick a song and a difficulty, play solo','音遊 · 四人對戰':'Rhythm · 4-Player Versus','房間代碼 最多 4 人競技':'Room code · up to 4 players',
  '粒子共創':'Particle jam','按任意鍵或點螢幕，和其他人一起演奏':'Press keys or tap the screen to play with others','聖誕樹':'Christmas tree','寫下願望，掛到樹上':'Write a wish and hang it on the tree',

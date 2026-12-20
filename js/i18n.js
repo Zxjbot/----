@@ -36,7 +36,7 @@ const obs = new MutationObserver(recs => {
     else r.addedNodes.forEach(walk);
   }
 });
-const TITLE_SRC = document.title || '音樂互動站';
+const TITLE_SRC = document.title || '樂樂樂樂';
 function apply(){
   document.documentElement.lang = lang;
   walk(document.body); document.title = conv(TITLE_SRC);

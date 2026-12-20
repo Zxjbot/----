@@ -3,12 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>音樂互動站</title>
+<title>樂樂樂樂</title>
 <script>try{document.documentElement.dataset.theme=localStorage.getItem('mi_home_theme')||'1'}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;800&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header id="bar">
+  <span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3z"/></svg></span>
   <nav id="nav">
     <button data-mode="home" class="on">主畫面</button>
     <a href="rhythm.html">4K 節奏</a>
@@ -23,12 +27,12 @@
   <section id="home" class="mode on" data-theme="1">
     <canvas></canvas>
     <aside class="wrap">
-      <h1 class="brand">音樂互動站</h1>
+      <h1 class="brand">樂樂樂樂</h1>
       <div class="cards">
-        <a class="item" href="rhythm.html"><b>4K 節奏</b><span>選歌和難度，單人挑戰</span></a>
-        <button class="item" data-go="piano"><b>粒子共創</b><span>按任意鍵或點螢幕，和其他人一起演奏</span></button>
-        <button class="item" data-go="tree"><b>聖誕樹</b><span>寫下願望，掛到樹上</span></button>
-        <a class="item" href="chess.html"><b>象棋</b><span>整盤象棋或半盤暗棋，匹配或開房間對戰</span></a>
+        <a class="item" href="rhythm.html"><i class="ic c1"><svg viewBox="0 0 24 24"><path d="M5 20V10M10 20V4M15 20v-8M20 20V7"/></svg></i><div class="tx"><b>4K 節奏</b><span>選歌和難度，單人挑戰</span></div></a>
+        <button class="item" data-go="piano"><i class="ic c2"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.4"/><circle cx="5" cy="7" r="1.5"/><circle cx="19" cy="8" r="1.5"/><circle cx="6" cy="18" r="1.5"/><circle cx="18" cy="17" r="2"/></svg></i><div class="tx"><b>粒子共創</b><span>按任意鍵或點螢幕，和其他人一起演奏</span></div></button>
+        <button class="item" data-go="tree"><i class="ic c3"><svg viewBox="0 0 24 24"><path d="M12 3l5 6h-3l4 5h-4l3 4H7l3-4H6l4-5H7z"/><path d="M12 18v3"/></svg></i><div class="tx"><b>聖誕樹</b><span>寫下願望，掛到樹上</span></div></button>
+        <a class="item" href="chess.html"><i class="ic c4"><svg viewBox="0 0 24 24"><circle cx="12" cy="6.5" r="3"/><path d="M9 12.5h6l1.5 6h-9z"/><path d="M6.5 21h11"/></svg></i><div class="tx"><b>象棋</b><span>整盤象棋或半盤暗棋，匹配或開房間對戰</span></div></a>
       </div>
       <h4>背景音樂</h4>
       <div class="seg">
